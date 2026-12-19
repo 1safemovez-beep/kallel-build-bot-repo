@@ -1,3 +1,9 @@
+// githubStatus — base44/functions/githubStatus/entry.ts
+//
+// Reports whether the signed-in user's GitHub account is connected and lists
+// their 30 most recently updated repositories (name + full_name) so the
+// Settings → GitHub panel can offer a source-repo picker. Read-only.
+// Input: none. Output: { connected, login?, repos? } or { connected: false }.
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { getGithubToken } from '../../shared/github.ts';
 

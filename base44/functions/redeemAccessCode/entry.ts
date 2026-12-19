@@ -1,3 +1,10 @@
+// redeemAccessCode — base44/functions/redeemAccessCode/entry.ts
+//
+// Public sign-up gate: a visitor without an account redeems an AccessCode to
+// get invited (role "user") by email. Uses the signed-in email when present,
+// otherwise the email in the body. Validates active/uses/expiry before inviting
+// and increments the code's use count on success.
+// Input: { code, email? }. Output: { ok: true } or a plain-language error.
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;

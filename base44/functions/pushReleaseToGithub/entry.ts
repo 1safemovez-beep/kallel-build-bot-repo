@@ -1,3 +1,9 @@
+// pushReleaseToGithub — base44/functions/pushReleaseToGithub/entry.ts
+//
+// Manual "push this project to its linked GitHub repo" endpoint used by the
+// wizard and Settings → GitHub. Delegates to the shared githubPush module
+// (per-project repo, preserves existing application source).
+// Input: { projectId }. Output: the shared pusher result { pushed, repo, commit… }.
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { pushProjectToGithub } from '../../shared/githubPush.ts';
 

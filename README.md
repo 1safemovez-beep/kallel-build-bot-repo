@@ -53,6 +53,12 @@ base44 dashboard open
 
 This repo syncs to Base44 through git, so publish from the dashboard rather than `base44 deploy` — a CLI deploy ships your local tree directly, bypassing the sync, and the deployed state silently diverges from the repo.
 
+## Backend Functions
+
+All 27 backend functions (`base44/functions/*`) and the shared server modules (`base44/shared/*`)
+are catalogued with inputs, outputs, auth rules and the latest verification run in
+[docs/FUNCTIONS.md](docs/FUNCTIONS.md).
+
 ## Docs & Support
 
 GitHub integration: [https://docs.base44.com/developers/app-code/local-development/github](https://docs.base44.com/developers/app-code/local-development/github)
