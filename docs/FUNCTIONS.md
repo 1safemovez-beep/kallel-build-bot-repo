@@ -99,6 +99,11 @@ Order: `service_account → play_api → signing → aab → play_access`.
 Uploads a project's AAB to the Google Play Console on a chosen track using the Google Play
 Developer API; also supports attaching bundles (`action: 'attachBundle'`) and reading app certificates.
 - **Auth:** signed-in user. **Input:** `{ projectId, track: 'internal'|'alpha'|'beta'|'production', rollout?, action?, packageName?, filename?, fileUri? }`
+- **Actions:** `action: 'attachBundle'` (attach a compiled AAB), `action: 'fingerprints'` (read Google-held certs),
+  `action: 'pushListing'` (push the Play Console answers form's store listing — app name + short description
+  from `PlayChecklistItem` records `store_listing.app_name` / `store_listing.short_desc`, falling back to the
+  project name/description — to Google Play via `edits.listings`, then validate + commit; returns `{ pushed,
+  listing, manual: [...forms Google only accepts in Play Console], reply }`).
 - **Output:** `{ version, reply, consoleUrl?, certificate? }` or `{ error }` with stage-aware detail.
 - **Notes:** validates prerequisites, creates/commits a Play edit, cleans up incomplete edits on
   failure, updates Release records and notifies Slack for production releases.

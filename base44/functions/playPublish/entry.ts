@@ -95,6 +95,49 @@ export default async function (req) {
       });
     }
 
+    // ===== APP-SPECIFIC: push the Store listing answers the builder gave in
+    // the Play Console answers form (app name + short description) straight to
+    // Google Play, so the bot can fill the listing for them. =====
+    if (body.action === 'pushListing') {
+      stage = 'Reading your Play Store answers';
+      const itemsRes = await base44.asServiceRole.entities.PlayChecklistItem.filter({ project_id: projectId }, { limit: 100 });
+      const answers = new Map(((itemsRes.items || []) as any[]).map((i) => [i.item_key, String(i.value || '').trim()]));
+      const answeredTitle = (answers.get('store_listing.app_name') || '').slice(0, 30);
+      const answeredShort = (answers.get('store_listing.short_desc') || '').slice(0, 80);
+      const pkg = packageNameFor(project);
+      const token = await getServiceAccessToken(serviceAccount);
+      stage = 'Pushing your answers to Google Play';
+      const edit = await playFetch(`${PLAY_API}/applications/${pkg}/edits`, token, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      pendingEdit = { pkg, token, id: edit.id };
+      const fullDescription = `${String(project.description || '').replace(/\s+/g, ' ').trim()}${project.build_plan ? `\n\n${String(project.build_plan)}` : ''}`.slice(0, 4000) || `${project.name} app by BuildBot Studio.`;
+      // Answered questions win; anything unanswered falls back to the project's
+      // own name and description so the push still fills the listing.
+      const listing = {
+        title: answeredTitle || String(project.name || pkg).slice(0, 30),
+        shortDescription: answeredShort || (String(project.description || '').replace(/\s+/g, ' ').trim().slice(0, 80) || `${project.name} app by BuildBot Studio.`.slice(0, 80)),
+        fullDescription,
+      };
+      const usedAnswers = Boolean(answeredTitle || answeredShort);
+      await playFetch(`${PLAY_API}/applications/${pkg}/edits/${edit.id}/listings/en-US`, token, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(listing),
+      });
+      stage = 'Validating the Play listing';
+      await playFetch(`${PLAY_API}/applications/${pkg}/edits/${edit.id}:validate`, token, { method: 'POST' });
+      stage = 'Committing your Play listing';
+      await playFetch(`${PLAY_API}/applications/${pkg}/edits/${edit.id}:commit`, token, { method: 'POST' });
+      pendingEdit = null;
+      return Response.json({
+        pushed: true,
+        packageName: pkg,
+        listing,
+        manual: ['privacy_policy', 'data_safety', 'content_rating', 'target_audience', 'closed_test'],
+        usedAnswers,
+        reply: `Google Play now has your store listing: “${listing.title}”${usedAnswers ? '' : ' (built from your project name and description — answer the Store listing questions to change it)'}. The other Play Console forms (privacy policy, data safety, content rating, target audience, closed test) can only be filled in Play Console itself — your answers are ready to copy.`,
+      });
+    }
+
     const prereqs = await evaluatePlayPrereqs(base44, project);
     if (!prereqs.publishOk) {
       const first = prereqs.blocked;

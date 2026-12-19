@@ -20,6 +20,8 @@ import GoogleFormsCard from "@/components/GoogleFormsCard";
 import PushStateCard from "@/components/PushStateCard";
 import PlayPublishCard from "@/components/PlayPublishCard";
 import PlayChecklistCard, { MANUAL_ITEMS as CHECKLIST_KEYS } from "@/components/PlayChecklistCard";
+import PlayAnswersForm from "@/components/PlayAnswersForm";
+import AlwaysDownloadCard from "@/components/AlwaysDownloadCard";
 import StoreAssetsCard from "@/components/StoreAssetsCard";
 import FeatureGraphicTool from "@/components/FeatureGraphicTool";
 import SigningModeCard from "@/components/SigningModeCard";
@@ -236,6 +238,13 @@ export default function BuildWizard() {
       setChecklistRemaining(CHECKLIST_KEYS.map((k) => k.label));
     }
   }, [projectId]);
+
+  // Both checklist cards share one refresh: either one changing re-checks the
+  // release gate and reloads the other.
+  const onChecklistChanged = useCallback(() => {
+    checkChecklist();
+    setChecklistTick((t) => t + 1);
+  }, [checkChecklist]);
 
   const callAgent = useCallback(async (history, actingStep, extra = {}) => {
     setLoading(true);
@@ -574,6 +583,8 @@ export default function BuildWizard() {
             reason={error || prereqReason}
           />
 
+          <AlwaysDownloadCard project={project} />
+
           {["cert", "bubblewrap", "twa", "container", "source"].includes(step) && (
             <PlayPrereqGate
               prereqs={prereqs}
@@ -685,7 +696,8 @@ export default function BuildWizard() {
           <ArtifactsPanel artifacts={artifacts} project={project} />
           <FeatureGraphicTool project={project} />
           <StoreAssetsCard project={project} />
-          <PlayChecklistCard project={project} onChanged={checkChecklist} reloadSignal={checklistTick} />
+          <PlayChecklistCard project={project} onChanged={onChecklistChanged} reloadSignal={checklistTick} />
+          <PlayAnswersForm project={project} onChanged={onChecklistChanged} reloadSignal={checklistTick} />
           <PlayPublishCard project={project} prereqs={prereqs} onCertificates={(patch) => setProject((p) => ({ ...p, ...patch }))} onBundleSaved={async (patch) => { setProject((p) => ({ ...p, ...patch })); await refreshPrereqs(); }} />
         </div>
       </div>
