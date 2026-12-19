@@ -1,0 +1,63 @@
+{
+  "name": "Feedback",
+  "type": "object",
+  "properties": {
+    "message": {
+      "type": "string",
+      "description": "The tester's report text"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "bug",
+        "idea",
+        "feedback"
+      ],
+      "default": "feedback",
+      "description": "Whether this is a bug report, an idea, or general feedback"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "description": "Bugs only: how badly the build is affected"
+    },
+    "project_name": {
+      "type": "string",
+      "description": "Project the tester is reporting on"
+    },
+    "page": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "screenshot_url": {
+      "type": "string",
+      "description": "Optional public URL of a screenshot the tester attached"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "reviewed"
+      ],
+      "default": "open"
+    },
+    "version": {
+      "type": "string",
+      "description": "Build version the report is linked to, e.g. v1.2.0"
+    },
+    "version_code": {
+      "type": "number",
+      "description": "versionCode of the linked build, when it matches a release or the project"
+    }
+  },
+  "required": [
+    "message"
+  ]
+}

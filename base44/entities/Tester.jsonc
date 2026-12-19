@@ -1,0 +1,65 @@
+{
+  "name": "Tester",
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "description": "Tester's email address"
+    },
+    "name": {
+      "type": "string",
+      "description": "Optional display name for the tester"
+    },
+    "invited": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether an invite has been sent"
+    },
+    "invited_at": {
+      "type": "string",
+      "description": "When the invite was sent"
+    },
+    "project_name": {
+      "type": "string",
+      "description": "The app this tester is testing"
+    },
+    "installed_version": {
+      "type": "string",
+      "description": "Version the tester last confirmed installed, e.g. v1.2.0"
+    },
+    "version_code": {
+      "type": "number",
+      "description": "versionCode of the installed build, when it matches a release"
+    },
+    "installed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the tester last reported this install"
+    }
+  },
+  "required": [
+    "email"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

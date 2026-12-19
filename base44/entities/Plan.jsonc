@@ -1,0 +1,40 @@
+{
+  "name": "Plan",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Tier name, e.g. Free, Pro, Elite"
+    },
+    "price": {
+      "type": "number",
+      "default": 0,
+      "description": "Monthly price in USD major units, e.g. 9.99. Set by the admin."
+    },
+    "credits": {
+      "type": "number",
+      "default": 0,
+      "description": "Build credits included per month"
+    },
+    "messages": {
+      "type": "number",
+      "default": 0,
+      "description": "Agent messages included per month"
+    },
+    "blurb": {
+      "type": "string",
+      "description": "One-line description of the tier"
+    },
+    "stripe_link": {
+      "type": "string",
+      "description": "Stripe payment link URL (https://buy.stripe.com/...) that checkout opens for this tier"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

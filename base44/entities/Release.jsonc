@@ -1,0 +1,60 @@
+{
+  "name": "Release",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string"
+    },
+    "project_name": {
+      "type": "string"
+    },
+    "revision_id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "version_code": {
+      "type": "number"
+    },
+    "sha256": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "staging",
+        "production",
+        "rolled_back"
+      ],
+      "default": "staging"
+    },
+    "rollout_percent": {
+      "type": "number",
+      "default": 10
+    },
+    "track": {
+      "type": "string",
+      "enum": [
+        "internal",
+        "alpha",
+        "beta",
+        "production"
+      ],
+      "default": "internal"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "github_repo": {
+      "type": "string"
+    },
+    "github_url": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "project_id",
+    "version"
+  ]
+}

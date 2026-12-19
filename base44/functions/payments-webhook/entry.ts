@@ -1,0 +1,373 @@
+// Base44 Payments fulfillment webhook — base44/functions/payments-webhook/entry.ts
+//
+// Provided by the platform. Do NOT rewrite the plumbing (JWT verification, envelope parsing,
+// purchase resolution, idempotency). Only edit the region marked
+// `// ===== APP-SPECIFIC =====` to define what "grant access" means for this app.
+//
+// It receives Wix `ORDER_APPROVED` events (and optional subscription lifecycle events),
+// verifies the RS256 JWT, resolves the buyer's pending Purchase by checkout id, and marks
+// it paid exactly once. It pairs with `create-checkout`, which MUST persist
+// `checkoutSession.id` on the Purchase — Wix has no custom-metadata field, so the checkout
+// id is the ONLY correlation key back to this app's user.
+
+import { createClientFromRequest } from "npm:@base44/sdk";
+import { importSPKI, jwtVerify } from "npm:jose@5.9.6";
+import { notifySlack } from "../../shared/slack.ts";
+
+// Wix event types (verbatim from Wix docs).
+const ORDER_APPROVED = "wix.ecom.v1.order_approved";
+const SUBSCRIPTION_CANCELED = "wix.ecom.subscription_contracts.v1.subscription_contract_canceled";
+const SUBSCRIPTION_EXPIRED = "wix.ecom.subscription_contracts.v1.subscription_contract_expired";
+
+// Unwrap Wix's triple-nested envelope: the request body is a JWT whose verified
+// payload has a `data` JSON string; that parses to an envelope with `eventType` and
+// another `data` JSON string; that parses to the event data, which for these events
+// wraps the entity in a per-action wrapper (see extractOrder).
+function parseWixEnvelope(payload: Record<string, unknown>): { eventType: string; eventData: any } {
+  const outer = typeof payload.data === "string" ? JSON.parse(payload.data) : payload.data;
+  // eventType lives on the parsed envelope; newer DomainEvent envelopes may also carry it as a
+  // top-level JWT claim — fall back to that so the event isn't misrouted to the ignore branch.
+  const eventType: string = outer?.eventType ?? (payload.eventType as string) ?? "";
+  const eventData = typeof outer?.data === "string" ? JSON.parse(outer.data) : outer?.data;
+  return { eventType, eventData };
+}
+
+// order_approved is an ACTION event: the order is at `actionEvent.body.order`
+// (per the Wix docs' sample payload, where `order.checkoutId === checkoutSession.id`).
+// The flat `order` / `entity` forms are fallbacks for the other envelope variants Wix emits.
+function extractOrder(eventData: any): any | null {
+  return eventData?.actionEvent?.body?.order ?? eventData?.order ?? eventData?.entity ?? null;
+}
+
+// The buyer's email, as entered on Wix's hosted checkout page. This is the ONLY identity for an
+// anonymous buyer (one who wasn't signed in when create-checkout ran, so appUserId is null). Wix
+// exposes it in a few places depending on the flow; check the common ones.
+function extractBuyerEmail(order: any): string | null {
+  return (
+    order?.buyerInfo?.email ??
+    order?.billingInfo?.contactDetails?.email ??
+    order?.billingInfo?.email ??
+    null
+  );
+}
+
+Deno.serve(async (req: Request) => {
+  try {
+    if (req.method !== "POST") {
+      return new Response("Method not allowed", { status: 405 });
+    }
+
+    // Read per request, never at module scope: the key is stored when the webhook is registered, so
+    // a warm isolate that captured it at startup would stay keyless and 500 every ORDER_APPROVED.
+    const WEBHOOK_PUBLIC_KEY = Deno.env.get("WIX_CHECKOUT_WEBHOOK_PUBLIC_KEY");
+    if (!WEBHOOK_PUBLIC_KEY) {
+      // Never process an unverifiable event. Missing key = misconfiguration, not a retry case.
+      console.error("payments-webhook: WIX_CHECKOUT_WEBHOOK_PUBLIC_KEY is not set");
+      return new Response("Webhook not configured", { status: 500 });
+    }
+
+    // The raw body IS the JWT (Wix signs the whole payload, RS256).
+    const token = await req.text();
+
+    let payload: Record<string, unknown>;
+    try {
+      const key = await importSPKI(WEBHOOK_PUBLIC_KEY, "RS256");
+      const verified = await jwtVerify(token, key);
+      payload = verified.payload as Record<string, unknown>;
+    } catch (err) {
+      // Signature invalid / malformed. Reject — do NOT grant anything.
+      console.error("payments-webhook: JWT verification failed", err);
+      return new Response("Invalid signature", { status: 401 });
+    }
+
+    const { eventType, eventData } = parseWixEnvelope(payload);
+    const base44 = createClientFromRequest(req);
+    const db = base44.asServiceRole; // No end user is authenticated on a webhook call.
+
+    if (eventType === ORDER_APPROVED) {
+      return await handleOrderApproved(db, eventData);
+    }
+
+    if (eventType === SUBSCRIPTION_CANCELED || eventType === SUBSCRIPTION_EXPIRED) {
+      return await handleSubscriptionEnded(db, eventData);
+    }
+
+    // Unknown/irrelevant event — acknowledge so Wix stops retrying.
+    console.log(`payments-webhook: ignoring event ${eventType}`);
+    return new Response("OK", { status: 200 });
+  } catch (err) {
+    // Unexpected failure: 500 tells Wix to retry later (the handler is idempotent, so a
+    // retry after a partial failure is safe).
+    console.error("payments-webhook: unhandled error", err);
+    return new Response("Internal error", { status: 500 });
+  }
+});
+
+async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
+  const order = extractOrder(eventData);
+  const checkoutId: string | undefined = order?.checkoutId;
+  const orderId: string | undefined = order?.id;
+  // Subscription id (if any) — persisted below so SUBSCRIPTION_CANCELED/EXPIRED can later
+  // resolve this purchase by subscriptionId and revoke access.
+  const subscriptionId: string | undefined = (order?.lineItems ?? [])
+    .map((li: any) => li?.subscriptionInfo?.id)
+    .find((id: any) => !!id);
+
+  if (!checkoutId) {
+    // Nothing to correlate on. Acknowledge to stop retries; log for investigation.
+    console.error("payments-webhook: ORDER_APPROVED missing order.checkoutId", { orderId });
+    return new Response("OK", { status: 200 });
+  }
+
+  // Resolve the pending purchase created by `create-checkout` (join key: checkoutSessionId).
+  const matches = await db.entities.Base44Purchase.filter({ checkoutSessionId: checkoutId });
+  const purchase = matches?.[0];
+
+  if (!purchase) {
+    // The pending Base44Purchase is written by create-checkout before the buyer pays, so a miss
+    // here is a transient race (entity not yet visible) — return 500 so Wix retries, rather
+    // than ACKing a paid order we can't fulfill. (Wix stops after its retry window.)
+    console.warn("payments-webhook: no Base44Purchase for checkoutId yet, asking Wix to retry", { checkoutId, orderId });
+    return new Response("Purchase not found yet", { status: 500 });
+  }
+
+  // IDEMPOTENCY + terminal states: Wix delivers ORDER_APPROVED more than once, and may deliver
+  // a stale approval after a cancellation. Skip if already "paid" (prevents double-grant) or
+  // "canceled" (a late approval must not resurrect a revoked subscription).
+  if (purchase.status === "paid" || purchase.status === "canceled") {
+    console.log("payments-webhook: purchase already terminal, skipping", { checkoutId, status: purchase.status });
+    return new Response("OK", { status: 200 });
+  }
+
+  // The buyer's email: from create-checkout if they were signed in, otherwise from the Wix order
+  // (the only identity an anonymous buyer has). Persisted below and used by the grant block.
+  const buyerEmail: string | null = purchase.buyerEmail ?? extractBuyerEmail(order);
+
+  // ===== APP-SPECIFIC =====
+  // Grant the purchased plan: store the plan name on the buyer's User record (idempotent —
+  // an update keyed on stable ids, safe under duplicate webhook deliveries).
+  const grantPlan = async () => {
+    // Two product kinds: a monthly Plan subscription (sets the tier and its monthly
+    // credit allotment) or a one-time CreditPack (adds credits to the balance).
+    let planName = purchase.productId ?? "Free";
+    let planCredits = 0;
+    let packCredits = 0;
+    let isPlan = false;
+    if (purchase.productId) {
+      try {
+        const planRec = await db.entities.Plan.get(purchase.productId);
+        if (planRec?.name) {
+          planName = planRec.name;
+          planCredits = Number(planRec.credits || 0);
+          isPlan = true;
+        }
+      } catch (_) {
+        /* not a plan id */
+      }
+    }
+    if (purchase.productId && !isPlan) {
+      try {
+        const packRec = await db.entities.CreditPack.get(purchase.productId);
+        if (packRec?.credits) {
+          packCredits = Number(packRec.credits) * Math.max(1, Number(purchase.quantity || 1));
+        }
+      } catch (_) {
+        /* not a credit pack id either */
+      }
+    }
+    // Welcome email for new Pro/Elite subscribers, sent from the builder's own Gmail
+    // (shared Gmail connector). One-time side effect: guarded by a marker field on the
+    // purchase so a duplicate webhook delivery can't send it twice.
+    if (isPlan && ["pro", "elite"].includes(String(planName).toLowerCase())) {
+      if (purchase.welcome_email_sent) {
+        console.log("payments-webhook: welcome email already sent, skipping", { checkoutId });
+      } else if (!buyerEmail) {
+        console.warn("payments-webhook: no buyer email, skipping welcome email", { checkoutId });
+      } else {
+        try {
+          const { accessToken } = await db.connectors.getConnection("gmail");
+          const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          const safeEmail = escapeHtml(buyerEmail);
+          const subject = `Welcome to BuildBot Studio ${planName}!`;
+          const html = `<div style="margin:0;padding:24px;background:#f6f5fb;font-family:Arial,Helvetica,sans-serif">
+  <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dcd9ea;border-radius:12px;overflow:hidden">
+    <div style="background:#1b1838;padding:20px 28px;color:#ffffff">
+      <h1 style="margin:0;font-size:20px">Welcome to BuildBot Studio ${escapeHtml(planName)}! 🎉</h1>
+    </div>
+    <div style="padding:28px;color:#15132b;font-size:15px;line-height:1.6">
+      <p style="margin:0 0 12px">Hi there,</p>
+      <p style="margin:0 0 12px">Your <b>${escapeHtml(planName)}</b> subscription is active and your build credits are already on your account. You're ready to turn your next idea into a Play Store app.</p>
+      <p style="margin:0 0 20px">Here's to shipping something great!</p>
+      <a href="https://buildbot2026.base44.app" style="display:inline-block;background:#5b4bff;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:12px">Open BuildBot Studio</a>
+      <p style="margin:20px 0 0;font-size:12px;color:#615d7a">You're receiving this because you subscribed to the ${escapeHtml(planName)} plan.</p>
+    </div>
+  </div>
+</div>`;
+          const mime = [
+            `To: ${buyerEmail}`,
+            `Subject: ${subject}`,
+            `MIME-Version: 1.0`,
+            `Content-Type: text/html; charset="UTF-8"`,
+            `Content-Transfer-Encoding: base64`,
+            ``,
+            btoa(html),
+          ].join("\r\n");
+          const gmailRes = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ raw: btoa(mime).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") }),
+          });
+          if (!gmailRes.ok) {
+            throw new Error(`Gmail send failed: ${gmailRes.status} ${await gmailRes.text()}`);
+          }
+          await db.entities.Base44Purchase.update(purchase.id, { welcome_email_sent: true });
+          console.log("payments-webhook: welcome email sent", { buyerEmail, planName });
+        } catch (err) {
+          // Best-effort: a Gmail failure must never block fulfillment, and the marker
+          // stays unset so a Wix retry can still deliver the welcome email.
+          console.error("payments-webhook: welcome email failed", err);
+        }
+      }
+    }
+
+    // Slack team alert: post one message per completed purchase (plan subscription
+    // or one-time credit pack) to BOTH alert routes (incoming webhook + Slack Bot
+    // channel). Best-effort — a Slack failure must never break fulfillment, so
+    // errors are logged, not thrown.
+    const amount = purchase.amount ? `${purchase.currency || "USD"} ${purchase.amount}` : "";
+    const text = packCredits > 0
+      ? `:gem: New credit pack purchase: ${packCredits} credits — ${buyerEmail || "unknown buyer"}${amount ? ` — ${amount}` : ""}`
+      : `:white_check_mark: New subscription: ${planName} plan — ${buyerEmail || "unknown buyer"}${amount ? ` — ${amount}` : ""}`;
+    await notifySlack(db, text);
+    const applyGrant = async (userId: string) => {
+      try {
+        if (packCredits > 0) {
+          const current = await db.entities.User.get(userId);
+          await db.entities.User.update(userId, { build_credits: Number(current?.build_credits || 0) + packCredits });
+        } else if (planCredits > 0) {
+          // Absolute set, so duplicate deliveries can't double-grant.
+          await db.entities.User.update(userId, { plan: planName, build_credits: planCredits });
+        } else {
+          await db.entities.User.update(userId, { plan: planName });
+        }
+      } catch (err) {
+        console.error("payments-webhook: failed to apply purchase grant", { userId, err });
+        throw err;
+      }
+    };
+    if (purchase.appUserId) {
+      await applyGrant(purchase.appUserId);
+    } else if (buyerEmail) {
+      const users = await db.entities.User.filter({ email: buyerEmail }, { limit: 1 });
+      if (users?.length) {
+        await applyGrant(users[0].id);
+      } else {
+        console.warn("payments-webhook: no user matches buyer email; purchase record kept for reconciliation", { buyerEmail, checkoutId });
+      }
+    }
+  };
+  await grantPlan();
+
+  // Grant whatever the buyer paid for. This runs BEFORE we mark the purchase paid: if it
+  // throws or times out, the status stays "pending", so Wix's retry re-runs the grant
+  // rather than hitting the "already paid" short-circuit above and skipping it forever.
+  //
+  // It MUST therefore be idempotent — Wix can also deliver duplicates CONCURRENTLY, so the
+  // "pending" check above is NOT a lock: two invocations can both reach this block. Make every
+  // effect safe to run twice by keying it on a stable id (purchase.id / checkoutId), never
+  // blind-create/blind-send:
+  //   - unlock a feature:   await db.entities.User.update(purchase.appUserId, { plan: purchase.productId });  // update is naturally idempotent
+  //   - create entitlement: const existing = await db.entities.Entitlement.filter({ purchaseId: purchase.id });
+  //                         if (!existing.length) await db.entities.Entitlement.create({ purchaseId: purchase.id, ... });
+  //   - one-time side effects (email/webhook): guard them the same way — record a marker keyed
+  //     on purchase.id and skip if it already exists, so a duplicate delivery can't send twice.
+  //   - QUANTITY: for a multi-unit purchase grant `purchase.quantity` (seats/credits/items), not a
+  //     single unit — it's the validated count create-checkout charged for. Fixed-entitlement = 1.
+  //   - subscriptions:      subscriptionId is persisted automatically below, for later revoke.
+  //   - GRANT TARGET: use purchase.appUserId when set (the built-in `User` entity — there is no
+  //     `AppUser`). For an anonymous buyer (appUserId null) match `buyerEmail` (resolved above)
+  //     against User; User records CANNOT be created here (invite-only), so when no user matches,
+  //     grant to an Entitlement row keyed on the email and claim it when they sign up.
+  //   - Gate paid access on a WRITABLE field you set here (e.g. plan / has_paid on the user or an
+  //     Entitlement row) — NEVER on is_verified: it is platform-protected and cannot be set here,
+  //     even as service role, so gating access on it locks the paying buyer out.
+  // ===== END APP-SPECIFIC =====
+
+  // Mark paid LAST, so "paid" always implies the grant above completed. The idempotency
+  // check at the top short-circuits on this status, so it must only be set after fulfillment.
+  // subscriptionId is stored here so SUBSCRIPTION_CANCELED/EXPIRED can resolve this purchase.
+  await db.entities.Base44Purchase.update(purchase.id, {
+    status: "paid",
+    orderId: orderId ?? purchase.orderId ?? null,
+    subscriptionId: subscriptionId ?? purchase.subscriptionId ?? null,
+    // Persist the buyer email (backfilled from the Wix order for anonymous buyers) so the record
+    // always shows who paid, even when create-checkout had no signed-in user.
+    buyerEmail: buyerEmail ?? purchase.buyerEmail ?? null,
+    paidAt: new Date().toISOString(),
+  });
+
+  console.log("payments-webhook: fulfilled purchase", { purchaseId: purchase.id, checkoutId, orderId });
+  return new Response("OK", { status: 200 });
+}
+
+async function handleSubscriptionEnded(db: any, eventData: any): Promise<Response> {
+  // Canceled = ended early; Expired = ran all billing cycles. Both revoke access.
+  // Mirrors the order path (actionEvent.body.<entity> first); keep the flat fallbacks since
+  // the subscription contract webhook body isn't as tightly documented as order_approved.
+  const contract =
+    eventData?.actionEvent?.body?.subscriptionContract ??
+    eventData?.subscriptionContract ??
+    eventData?.entity ??
+    null;
+  const subscriptionId: string | undefined = contract?.id;
+
+  if (!subscriptionId) {
+    console.error("payments-webhook: subscription event missing contract id");
+    return new Response("OK", { status: 200 });
+  }
+
+  const matches = await db.entities.Base44Purchase.filter({ subscriptionId });
+  const purchase = matches?.[0];
+  if (!purchase) {
+    // The subscriptionId is written on the Purchase by the ORDER_APPROVED handler. If a
+    // cancel/expire arrives before (or racing) that approval, no Purchase matches yet —
+    // return 500 so Wix retries until the approval has linked it, instead of losing the
+    // revoke by acking a not-yet-linkable event.
+    console.warn("payments-webhook: no Purchase for subscription yet, asking Wix to retry", { subscriptionId });
+    return new Response("Purchase not linkable yet", { status: 500 });
+  }
+
+  if (purchase.status === "canceled") {
+    return new Response("OK", { status: 200 }); // Idempotent.
+  }
+
+  // ===== APP-SPECIFIC =====
+  // Revoke the granted plan: drop the buyer back to the Free tier. Idempotent.
+  const revokePlan = async () => {
+    const downgrade = async (userId: string) => {
+      try {
+        await db.entities.User.update(userId, { plan: "Free", build_credits: 0 });
+      } catch (err) {
+        console.error("payments-webhook: failed to downgrade user to Free", { userId, err });
+        throw err;
+      }
+    };
+    if (purchase.appUserId) {
+      await downgrade(purchase.appUserId);
+    } else if (purchase.buyerEmail) {
+      const users = await db.entities.User.filter({ email: purchase.buyerEmail }, { limit: 1 });
+      if (users?.length) await downgrade(users[0].id);
+    }
+  };
+  await revokePlan();
+  // ===== END APP-SPECIFIC =====
+
+  // Mark canceled LAST, so "canceled" always implies access was actually revoked.
+  await db.entities.Base44Purchase.update(purchase.id, {
+    status: "canceled",
+    canceledAt: new Date().toISOString(),
+  });
+
+  console.log("payments-webhook: revoked subscription", { purchaseId: purchase.id, subscriptionId });
+  return new Response("OK", { status: 200 });
+}

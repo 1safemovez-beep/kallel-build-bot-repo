@@ -1,0 +1,129 @@
+{
+  "name": "Project",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Web app",
+        "AI app",
+        "Offline template",
+        "Game",
+        "Tool"
+      ],
+      "default": "Web app"
+    },
+    "vibe": {
+      "type": "number",
+      "default": 50
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "idea",
+        "designing",
+        "tuning",
+        "doctor",
+        "vaulted",
+        "promoted",
+        "shipped"
+      ],
+      "default": "idea"
+    },
+    "doctor_score": {
+      "type": "number",
+      "default": 0
+    },
+    "version_code": {
+      "type": "number",
+      "default": 1
+    },
+    "revision_count": {
+      "type": "number",
+      "default": 0
+    },
+    "build_plan": {
+      "type": "string"
+    },
+    "palette": {
+      "type": "string"
+    },
+    "wizard_step": {
+      "type": "string",
+      "description": "Exact wizard step the build was last on, e.g. bubblewrap, so the build resumes exactly where it left off"
+    },
+    "release_notes": {
+      "type": "string",
+      "description": "Draft release notes prepared at the promote step, kept so a build can resume"
+    },
+    "feedback_form_url": {
+      "type": "string",
+      "description": "Google Form responder URL created for this build's tester feedback"
+    },
+    "signing_mode": {
+      "type": "string",
+      "enum": [
+        "personal",
+        "google"
+      ],
+      "default": "google",
+      "description": "Signing choice at the Sign step: personal keystore held by the user (password-protected), or Google Play App Signing"
+    },
+    "keystore_sha1": {
+      "type": "string",
+      "description": "SHA-1 fingerprint of the upload key, saved once the keystore password is locked or the first AAB is pushed to Play"
+    },
+    "keystore_sha256": {
+      "type": "string",
+      "description": "SHA-256 fingerprint of the upload key"
+    },
+    "certificate_text": {
+      "type": "string",
+      "description": "Saved signing certificate manifest the user can download; the keystore password itself is never stored"
+    },
+    "certificate_saved_at": {
+      "type": "string",
+      "description": "When the certificate manifest was last saved"
+    },
+    "certificate_file_uri": {
+      "type": "string",
+      "description": "Private studio storage URI of the saved certificate file, so the artifact survives the session that created it"
+    },
+    "certificate_filename": {
+      "type": "string",
+      "description": "File name of the saved certificate artifact"
+    },
+    "android_package_name": {
+      "type": "string",
+      "description": "Exact package ID of the compiled Android app and its Play Console entry"
+    },
+    "aab_file_uri": {
+      "type": "string",
+      "description": "Private storage URI of an attached compiled, signed Android App Bundle"
+    },
+    "aab_filename": {
+      "type": "string",
+      "description": "Original filename of the attached compiled Android bundle"
+    },
+    "aab_sha256": {
+      "type": "string",
+      "description": "SHA-256 of the structurally checked Android bundle; Google verifies its signature"
+    },
+    "shared_with": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Emails of team members the project is shared with"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

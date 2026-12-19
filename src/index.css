@@ -1,0 +1,236 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 250 43% 97%;
+    --foreground: 245 39% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 245 39% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 245 39% 12%;
+    --primary: 245 100% 65%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 246 40% 16%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 251 35% 94%;
+    --muted-foreground: 248 13% 42%;
+    --accent: 162 72% 44%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 356 68% 53%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 251 29% 88%;
+    --input: 251 29% 88%;
+    --ring: 245 100% 65%;
+    --radius: 12px;
+    --font-heading: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-heading-line-height: 1.15;
+    --font-heading-letter-spacing: -0.02em;
+    --font-body-line-height: 1.55;
+    --brand-primary: #5B4BFF;
+    --brand-on-primary: #FFFFFF;
+    --brand-secondary: #1B1838;
+    --brand-accent: #1FBF8F;
+    --brand-background: #F6F5FB;
+    --brand-surface: #FFFFFF;
+    --brand-text: #15132B;
+    --brand-muted: #ECEAF5;
+    --brand-muted-foreground: #615D7A;
+    --brand-border: #DCD9EA;
+    --brand-destructive: #D9343F;
+    --brand-warning: #E89A1E;
+    --brand-font-heading: 'Space Grotesk', sans-serif;
+    --brand-font-body: 'Inter', sans-serif;
+    --brand-font-heading-line-height: 1.15;
+    --brand-font-heading-letter-spacing: -0.02em;
+    --brand-font-body-line-height: 1.55;
+    --brand-font-weight-regular: 400;
+    --brand-font-weight-medium: 500;
+    --brand-font-weight-semibold: 600;
+    --brand-font-weight-bold: 700;
+    --brand-sp-1: 4px;
+    --brand-sp-2: 8px;
+    --brand-sp-3: 12px;
+    --brand-sp-4: 16px;
+    --brand-sp-5: 20px;
+    --brand-sp-6: 32px;
+    --brand-sp-7: 48px;
+    --brand-radius-none: 0px;
+    --brand-radius-sm: 6px;
+    --brand-radius-md: 12px;
+    --brand-radius-lg: 20px;
+    --brand-radius-full: 9999px;
+    --brand-radius: 12px;
+    --brand-shadow-none: none;
+    --brand-shadow-sm: 0 1px 2px rgba(27, 24, 56, .06), 0 1px 3px rgba(91, 75, 255, .06);
+    --brand-shadow-md: 0 4px 12px rgba(27, 24, 56, .08), 0 2px 4px rgba(91, 75, 255, .06);
+    --brand-shadow-lg: 0 16px 40px rgba(27, 24, 56, .14), 0 4px 10px rgba(91, 75, 255, .08);
+    --brand-shadow: 0 4px 12px rgba(27, 24, 56, .08), 0 2px 4px rgba(91, 75, 255, .06);
+  }
+
+  .dark {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+  }
+}
+
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    line-height: var(--font-heading-line-height);
+    letter-spacing: var(--font-heading-letter-spacing);
+  }
+
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body;
+    font-family: var(--font-body);
+    line-height: var(--font-body-line-height);
+  }
+
+  .bb-card {
+    background: var(--brand-surface);
+    border: 1px solid var(--brand-border);
+    border-radius: var(--brand-radius-md);
+    box-shadow: var(--brand-shadow-sm);
+  }
+
+  @keyframes bb-pop {
+    0% { transform: scale(.3) rotate(-8deg); }
+    60% { transform: scale(1.18) rotate(3deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+  @keyframes bb-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+  .bb-anim-pop { animation: bb-pop .55s cubic-bezier(.34,1.56,.64,1); }
+  .bb-anim-bob { animation: bb-bob 1.6s ease-in-out infinite; }
+
+  /* Kallel's animated face + tricks: blinking eyes, talking mouth,
+     idle sway, spin, jump and a full hat-flip. */
+  .bb-face { position: absolute; inset: 0; pointer-events: none; }
+  .bb-eye {
+    position: absolute;
+    top: 37%;
+    width: 11%;
+    height: 15%;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 32% 28%, #ffffff 16%, var(--brand-text) 45%);
+    animation: bb-blink 4.4s infinite;
+  }
+  .bb-mouth {
+    position: absolute;
+    bottom: 22%;
+    left: 50%;
+    width: 15%;
+    height: 9%;
+    border-radius: 9999px;
+    background: var(--brand-text);
+    transform: translateX(-50%);
+  }
+  .bb-mouth-talk { animation: bb-talk .32s ease-in-out infinite; }
+  .bb-anim-spin { animation: bb-spin 1s cubic-bezier(.4, 0, .2, 1); }
+  .bb-anim-jump { animation: bb-jump .9s cubic-bezier(.34, 1.56, .64, 1); }
+  .bb-anim-flip { animation: bb-flip .8s ease-in-out; }
+  .bb-anim-idle { animation: bb-idle 3.4s ease-in-out infinite; }
+
+  @keyframes bb-blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.12); } }
+  @keyframes bb-talk { 0%, 100% { transform: translateX(-50%) scaleY(.35); } 50% { transform: translateX(-50%) scaleY(1.05); } }
+  @keyframes bb-spin { to { transform: rotate(360deg); } }
+  @keyframes bb-jump {
+    0%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-38%) scale(1.06); }
+    55% { transform: translateY(0) scale(.98, .94); }
+    70% { transform: translateY(-14%); }
+    85% { transform: translateY(0); }
+  }
+  @keyframes bb-flip { to { transform: rotateX(360deg); } }
+  @keyframes bb-idle { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-4%) rotate(1.5deg); } }
+
+  /* Dance: a full routine sweeping right, left, up and down. */
+  .bb-anim-dance { animation: bb-dance 1.8s ease-in-out; }
+  @keyframes bb-dance {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    12% { transform: translate(-12%, -6%) rotate(-8deg); }
+    25% { transform: translate(-14%, 4%) rotate(-10deg); }
+    37% { transform: translate(12%, -6%) rotate(8deg); }
+    50% { transform: translate(14%, 4%) rotate(10deg); }
+    62% { transform: translate(0, -18%) rotate(0deg); }
+    75% { transform: translate(0, 4%) scale(.98, .95); }
+    87% { transform: translate(-10%, -10%) rotate(-6deg); }
+  }
+
+  /* Chat control buttons: Kallel theme — white face, red outline,
+     red fill on hover (brand Destructive · Outline spec). */
+  .bb-chat-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border: 1px solid var(--brand-destructive);
+    border-radius: var(--brand-radius-full);
+    background: var(--brand-surface);
+    color: var(--brand-destructive);
+    cursor: pointer;
+    transition: background-color .18s ease, color .18s ease, transform .12s ease;
+  }
+  .bb-chat-btn:hover:not(:disabled) {
+    background: var(--brand-destructive);
+    color: var(--brand-on-primary);
+  }
+  .bb-chat-btn:active:not(:disabled) {
+    transform: translateY(1px);
+    background: var(--brand-muted);
+    color: var(--brand-destructive);
+  }
+  .bb-chat-btn:focus-visible {
+    outline: 2px solid var(--brand-destructive);
+    outline-offset: 3px;
+  }
+  .bb-chat-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+  }
+  .bb-chat-btn[aria-pressed="true"] {
+    background: var(--brand-destructive);
+    color: var(--brand-on-primary);
+  }
+
+  .bb-scrollbar::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .bb-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--brand-border);
+    border-radius: 9999px;
+  }
+  .bb-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}

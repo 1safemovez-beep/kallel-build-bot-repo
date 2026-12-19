@@ -1,0 +1,41 @@
+{
+  "name": "Revision",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string"
+    },
+    "project_name": {
+      "type": "string"
+    },
+    "version_code": {
+      "type": "number"
+    },
+    "sha256": {
+      "type": "string"
+    },
+    "size_kb": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "promoted",
+        "archived"
+      ],
+      "default": "verified"
+    },
+    "bundle_type": {
+      "type": "string",
+      "default": "bundle"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "project_id",
+    "version_code"
+  ]
+}

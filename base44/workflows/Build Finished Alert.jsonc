@@ -1,0 +1,41 @@
+{
+  "description": "Posts a Slack summary to #random whenever a build revision finishes",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "build_finished_alert",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_alert": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifySlackEvent",
+            "args": {
+              "kind": "build_finished",
+              "id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Post to #random",
+            "description": "Build finished summary"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create"
+      ],
+      "entity_name": "Revision"
+    }
+  },
+  "name": "Build Finished Alert"
+}

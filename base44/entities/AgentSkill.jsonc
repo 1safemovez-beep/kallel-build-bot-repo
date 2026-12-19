@@ -1,0 +1,55 @@
+{
+  "name": "AgentSkill",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Skill name, e.g. Brand voice guardrail"
+    },
+    "description": {
+      "type": "string",
+      "description": "One-line note on what the skill does (for the dashboard list)"
+    },
+    "prompt": {
+      "type": "string",
+      "description": "The instruction text injected into the agent's prompt when this skill is enabled"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Wizard step keys this skill applies to (describe, design, tune, doctor, vault, promote, bubblewrap, cert, container, source). Empty means every step"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "name",
+    "prompt"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

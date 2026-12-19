@@ -1,0 +1,49 @@
+{
+  "name": "CreditPack",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Pack name, e.g. Starter pack"
+    },
+    "credits": {
+      "type": "number",
+      "default": 0,
+      "description": "Build credits granted on purchase"
+    },
+    "price": {
+      "type": "number",
+      "default": 0,
+      "description": "One-time price in USD"
+    },
+    "stripe_link": {
+      "type": "string",
+      "description": "Stripe payment link URL (https://buy.stripe.com/...) that checkout opens for this pack"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

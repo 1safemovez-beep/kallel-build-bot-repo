@@ -1,0 +1,33 @@
+{
+  "name": "Issue",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "error",
+        "warning",
+        "passed"
+      ]
+    },
+    "message": {
+      "type": "string"
+    },
+    "fixable": {
+      "type": "boolean",
+      "default": false
+    },
+    "resolved": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "project_id",
+    "severity",
+    "message"
+  ]
+}

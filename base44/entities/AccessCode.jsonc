@@ -1,0 +1,30 @@
+{
+  "name": "AccessCode",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "max_uses": {
+      "type": "number",
+      "default": 10
+    },
+    "uses": {
+      "type": "number",
+      "default": 0
+    },
+    "expires_at": {
+      "type": "string"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "code"
+  ]
+}

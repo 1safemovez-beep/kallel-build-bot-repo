@@ -1,0 +1,40 @@
+{
+  "name": "GitHub Auto Sync",
+  "description": "Pushes the project's source snapshot and release docs to the connected GitHub repo automatically when a release is created",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Release",
+      "events": [
+        "create"
+      ]
+    },
+    "condition": null
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "github_auto_sync",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "push_to_github": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "githubAutoSync",
+            "args": {
+              "projectId": "${ .trigger.data.project_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Sync to GitHub",
+            "description": "Push source & docs to the repo"
+          }
+        }
+      }
+    ]
+  }
+}

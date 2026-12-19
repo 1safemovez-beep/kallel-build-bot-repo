@@ -1,0 +1,35 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "description": "The role of the user in the app",
+      "enum": [
+        "admin",
+        "user"
+      ]
+    },
+    "plan": {
+      "type": "string",
+      "default": "Free",
+      "description": "Subscription plan (Free/Pro/Elite), granted by the payments webhook"
+    },
+    "build_credits": {
+      "type": "number",
+      "default": 0,
+      "description": "Build credit balance: monthly plan allotment set by the payments webhook, topped up by one-time credit pack purchases"
+    },
+    "passkey_credential_id": {
+      "type": "string",
+      "description": "Base64url WebAuthn credential id of the user's release-gate passkey (biometric)"
+    },
+    "passkey_label": {
+      "type": "string",
+      "description": "Display label for the user's release-gate passkey"
+    }
+  },
+  "required": [
+    "role"
+  ]
+}

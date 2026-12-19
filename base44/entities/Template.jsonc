@@ -1,0 +1,71 @@
+{
+  "name": "Template",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Template name, e.g. Clean SaaS dashboard"
+    },
+    "blurb": {
+      "type": "string",
+      "description": "One-line description shown on the card"
+    },
+    "description": {
+      "type": "string",
+      "description": "Seed project description the new build starts with"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Web app",
+        "AI app",
+        "Offline template",
+        "Game",
+        "Tool"
+      ],
+      "default": "Web app"
+    },
+    "vibe": {
+      "type": "number",
+      "default": 50,
+      "description": "Starting Vibe Dial value, 0-100"
+    },
+    "palette": {
+      "type": "string",
+      "description": "Comma-separated hex colors the design step starts from"
+    },
+    "bot_name": {
+      "type": "string",
+      "description": "Optional agent name applied when the template is loaded"
+    },
+    "bot_personality": {
+      "type": "string",
+      "description": "Optional agent personality traits applied when the template is loaded"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

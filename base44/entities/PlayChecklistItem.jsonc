@@ -1,0 +1,26 @@
+{
+  "name": "PlayChecklistItem",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "description": "Project this checklist item belongs to"
+    },
+    "item_key": {
+      "type": "string",
+      "description": "Checklist item key, e.g. privacy_policy"
+    },
+    "done": {
+      "type": "boolean",
+      "default": false
+    },
+    "value": {
+      "type": "string",
+      "description": "Optional stored value, e.g. the privacy policy URL"
+    }
+  },
+  "required": [
+    "project_id",
+    "item_key"
+  ]
+}

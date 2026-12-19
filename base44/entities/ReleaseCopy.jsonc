@@ -1,0 +1,85 @@
+{
+  "name": "ReleaseCopy",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "description": "Project this release copy belongs to"
+    },
+    "project_name": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "version_code": {
+      "type": "number",
+      "default": 1
+    },
+    "doctor_score": {
+      "type": "number",
+      "default": 0
+    },
+    "notes": {
+      "type": "string",
+      "description": "Release notes at copy time"
+    },
+    "sha256": {
+      "type": "string",
+      "description": "SHA-256 of the AAB at copy time"
+    },
+    "aab_file_uri": {
+      "type": "string",
+      "description": "Private storage URI of the copied AAB"
+    },
+    "source_file_uri": {
+      "type": "string",
+      "description": "Private storage URI of the copied source ZIP"
+    }
+  },
+  "required": [
+    "project_id",
+    "version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

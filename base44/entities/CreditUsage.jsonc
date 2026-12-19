@@ -1,0 +1,64 @@
+{
+  "name": "CreditUsage",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "App user id whose credits were consumed"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "User email, so usage can be matched to buyers identified only by email"
+    },
+    "project_id": {
+      "type": "string",
+      "description": "Project the credits were spent on"
+    },
+    "project_name": {
+      "type": "string",
+      "description": "Project name at spend time"
+    },
+    "step": {
+      "type": "string",
+      "description": "Wizard step or action that consumed the credit, e.g. describe, bubblewrap"
+    },
+    "credits": {
+      "type": "number",
+      "default": 1,
+      "description": "Credits consumed by this action"
+    }
+  },
+  "required": [
+    "user_id",
+    "credits"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

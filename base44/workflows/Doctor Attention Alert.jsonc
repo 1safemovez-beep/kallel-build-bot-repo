@@ -1,0 +1,51 @@
+{
+  "name": "Doctor Attention Alert",
+  "description": "Posts a Slack summary to #random when the Play Doctor finds errors that need attention",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Issue",
+      "events": [
+        "create"
+      ]
+    },
+    "condition": "${ .trigger.data.severity == \"error\" }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "doctor_attention_alert",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "let_issues_settle": {
+          "wait": "PT10S",
+          "then": "send_alert",
+          "x-base44": {
+            "title": "Brief pause",
+            "description": "Collect all findings from the doctor run"
+          }
+        }
+      },
+      {
+        "send_alert": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifySlackEvent",
+            "args": {
+              "kind": "doctor_attention",
+              "project_id": "${ .trigger.data.project_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Post to #random",
+            "description": "One summary of all open errors"
+          }
+        }
+      }
+    ]
+  }
+}

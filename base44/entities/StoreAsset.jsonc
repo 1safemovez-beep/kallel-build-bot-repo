@@ -1,0 +1,41 @@
+{
+  "name": "StoreAsset",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "description": "Project the asset belongs to"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "feature_graphic",
+        "icon",
+        "screenshot"
+      ],
+      "description": "Asset type for the Play listing"
+    },
+    "name": {
+      "type": "string",
+      "description": "File name shown in the list"
+    },
+    "url": {
+      "type": "string",
+      "description": "Public URL of the stored asset"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "generated",
+        "uploaded",
+        "studio_kit"
+      ],
+      "description": "How the asset was produced"
+    }
+  },
+  "required": [
+    "project_id",
+    "kind",
+    "url"
+  ]
+}

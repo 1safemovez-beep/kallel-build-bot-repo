@@ -1,0 +1,42 @@
+{
+  "name": "ChatMessage",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "user",
+        "agent"
+      ]
+    },
+    "content": {
+      "type": "string"
+    },
+    "step": {
+      "type": "string",
+      "default": "describe"
+    },
+    "attachment_uris": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Private storage URIs of files attached to this message"
+    },
+    "attachment_names": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Original file names of the attachments"
+    }
+  },
+  "required": [
+    "project_id",
+    "role",
+    "content"
+  ]
+}

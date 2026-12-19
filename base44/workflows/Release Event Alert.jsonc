@@ -1,0 +1,42 @@
+{
+  "name": "Release Event Alert",
+  "description": "Posts a Slack summary to #random when a release is created or ships to production",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Release",
+      "events": [
+        "create",
+        "update"
+      ]
+    },
+    "condition": "${ .trigger.event_type == \"create\" or (.trigger.event_type == \"update\" and ((.trigger.data.status == \"production\" and .trigger.old_data.status != \"production\") or (.trigger.data.track == \"production\" and .trigger.old_data.track != \"production\"))) }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "release_event_alert",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_alert": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifySlackEvent",
+            "args": {
+              "kind": "release",
+              "id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Post to #random",
+            "description": "Release event summary"
+          }
+        }
+      }
+    ]
+  }
+}
