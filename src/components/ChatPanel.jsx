@@ -12,7 +12,7 @@ const AI_TEAM = [
   { name: "Caelia", role: "AI CEO" },
   { name: "Alicia", role: "Builder" },
   { name: "AJ", role: "Muse" },
-  { name: "River", role: "Build CEO" },
+  { name: "Mishquashim", role: "Head Builder" },
   { name: "Geona", role: "Builder asst." },
   { name: "Lorenzo", role: "Evaluator" },
 ];
